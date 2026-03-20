@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartShift+ | Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080a0e; --surface: #0f1117; --surface2: #161920; --surface3: #1e2128;
+    --border: #22262e; --green: #00e676; --yellow: #ffd740; --red: #ff5252;
+    --blue: #40c4ff; --purple: #b388ff; --orange: #ff9800;
+    --text: #e8eaf0; --muted: #5a6070;
+    --font: 'Space Grotesk', sans-serif; --mono: 'JetBrains Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px; background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 24px 0;
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 50;
+    flex-shrink: 0;
+  }
+  .sidebar-logo { padding: 0 20px 24px; font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--border); }
+  .sidebar-logo span { color: var(--green); }
+  .sidebar-sub { font-size: 10px; color: var(--muted); font-weight: 400; display: block; margin-top: 2px; }
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .sidebar-section { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; padding: 8px 8px 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 8px; border-radius: 8px; cursor: pointer;
+    font-size: 13px; color: var(--muted); transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: #0a1a0a; color: var(--green); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); }
+  .status-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; display: inline-block; margin-right: 6px; animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .status-text { font-size: 11px; color: var(--muted); }
+
+  /* MAIN */
+  .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 28px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 40;
+  }
+  .topbar-title { font-size: 16px; font-weight: 700; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .time-badge { font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--surface2); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); }
+  .alert-badge {
+    background: #1a0a0a; border: 1px solid var(--red);
+    color: var(--red); font-size: 11px; font-weight: 700;
+    padding: 5px 12px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    animation: pulse-border 2s infinite;
+  }
+  @keyframes pulse-border { 0%,100%{border-color:#ff525240} 50%{border-color:#ff5252} }
+  .city-select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font); font-size: 13px;
+    padding: 6px 12px; border-radius: 8px; outline: none; cursor: pointer;
+  }
+
+  /* CONTENT */
+  .content { padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* KPI ROW */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px;
+    transition: border-color 0.3s;
+  }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; font-family: var(--mono); margin-top: 6px; }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.yellow { color: var(--yellow); }
+  .kpi-value.red { color: var(--red); }
+  .kpi-value.blue { color: var(--blue); }
+  .kpi-value.purple { color: var(--purple); }
+  .kpi-delta { font-size: 11px; margin-top: 4px; font-family: var(--mono); }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--red); }
+
+  /* TWO COL */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .three-col { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 20px; }
+
+  /* PANEL */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+  }
+  .panel-title { font-size: 13px; font-weight: 700; }
+  .panel-badge { font-size: 10px; font-weight: 700; font-family: var(--mono); padding: 3px 8px; border-radius: 6px; }
+  .badge-green { background: #0a1a0a; color: var(--green); border: 1px solid #00e67640; }
+  .badge-red { background: #1a0a0a; color: var(--red); border: 1px solid #ff525240; }
+  .badge-yellow { background: #1a1500; color: var(--yellow); border: 1px solid #ffd74040; }
+  .badge-blue { background: #0a1525; color: var(--blue); border: 1px solid #40c4ff40; }
+  .panel-body { padding: 16px 20px; }
+
+  /* ZONE MAP (SVG-based) */
+  .zone-map-wrap { position: relative; height: 280px; background: var(--surface2); border-radius: 10px; overflow: hidden; }
+  .zone-map-bg { position: absolute; inset: 0; opacity: 0.15; background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2340c4ff' fill-opacity='0.3'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+  .zones { position: absolute; inset: 0; }
+
+  /* Zone circles */
+  .zone-circle {
+    position: absolute; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.5s;
+    border: 2px solid;
+  }
+  .zone-name { font-size: 10px; font-weight: 700; }
+  .zone-score { font-size: 16px; font-weight: 700; font-family: var(--mono); }
+  .zone-green { background: #00e67615; border-color: var(--green); color: var(--green); }
+  .zone-yellow { background: #ffd74020; border-color: var(--yellow); color: var(--yellow); }
+  .zone-red { background: #ff525225; border-color: var(--red); color: var(--red); }
+  .zone-black { background: #b388ff25; border-color: var(--purple); color: var(--purple); animation: zone-pulse 1.5s infinite; }
+  @keyframes zone-pulse { 0%,100%{box-shadow:0 0 0 0 #b388ff30} 50%{box-shadow:0 0 20px 8px #b388ff20} }
+
+  .map-legend {
+    position: absolute; bottom: 10px; right: 12px;
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* SCORE CHART (canvas-based) */
+  #scoreChart { width: 100%; height: 180px; display: block; }
+
+  /* PAYOUT FEED */
+  .payout-feed { display: flex; flex-direction: column; gap: 0; max-height: 280px; overflow-y: auto; }
+  .payout-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+  .payout-item:last-child { border-bottom: none; }
+  .payout-item-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .pi-green { background: #0a1a0a; border: 1px solid #00e67640; }
+  .pi-red { background: #1a0a0a; border: 1px solid #ff525240; }
+  .pi-yellow { background: #1a1500; border: 1px solid #ffd74040; }
+  .payout-item-info { flex: 1; }
+  .payout-item-name { font-size: 13px; font-weight: 600; }
+  .payout-item-detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .payout-item-amt { text-align: right; }
+  .payout-item-val { font-size: 14px; font-weight: 700; font-family: var(--mono); }
+  .payout-item-time { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+
+  /* FRAUD FEED */
+  .fraud-feed { display: flex; flex-direction: column; gap: 0; max-height: 260px; overflow-y: auto; }
+  .fraud-item {
+    display: flex; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .fraud-item:last-child { border-bottom: none; }
+  .fraud-severity {
+    width: 4px; border-radius: 2px; flex-shrink: 0;
+    align-self: stretch;
+  }
+  .sev-red { background: var(--red); }
+  .sev-yellow { background: var(--yellow); }
+  .sev-green { background: var(--green); }
+  .fraud-content { flex: 1; }
+  .fraud-title { font-size: 12px; font-weight: 600; }
+  .fraud-detail { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .fraud-meta { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-top: 4px; }
+  .fraud-action { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 6px; border: none; cursor: pointer; font-family: var(--font); flex-shrink: 0; align-self: flex-start; margin-top: 2px; }
+  .fa-block { background: #1a0a0a; color: var(--red); border: 1px solid #ff525240; }
+  .fa-review { background: #1a1500; color: var(--yellow); border: 1px solid #ffd74040; }
+  .fa-pass { background: #0a1a0a; color: var(--green); border: 1px solid #00e67640; }
+
+  /* PLAN DISTRIBUTION BAR */
+  .plan-dist { display: flex; flex-direction: column; gap: 10px; }
+  .plan-dist-row { display: flex; align-items: center; gap: 10px; }
+  .plan-dist-name { width: 70px; font-size: 12px; font-weight: 600; }
+  .plan-dist-bar-track { flex: 1; height: 20px; background: var(--surface2); border-radius: 6px; overflow: hidden; }
+  .plan-dist-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; font-size: 10px; font-weight: 700; color: #000; transition: width 1s ease; }
+  .plan-dist-count { font-size: 12px; color: var(--muted); font-family: var(--mono); width: 60px; text-align: right; }
+
+  /* FINANCIAL SUMMARY */
+  .fin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fin-item { background: var(--surface2); border-radius: 10px; padding: 14px; }
+  .fin-item-val { font-size: 20px; font-weight: 700; font-family: var(--mono); }
+  .fin-item-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .loss-ratio-bar {
+    margin-top: 12px; background: var(--surface2); border-radius: 8px; overflow: hidden; height: 8px;
+  }
+  .loss-ratio-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--yellow)); border-radius: 8px; width: 63%; }
+
+  /* BOTTOM NAV (mobile fallback) */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .kpi-row { grid-template-columns: repeat(2,1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    SmartShift<span>+</span>
+    <span class="sidebar-sub">Operations Center</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section">Overview</div>
+    <div class="nav-item active"><span class="nav-icon">📊</span>Dashboard</div>
+    <div class="nav-item"><span class="nav-icon">🗺️</span>Zone Map</div>
+    <div class="nav-item"><span class="nav-icon">💰</span>Payouts</div>
+    <div class="sidebar-section">Security</div>
+    <div class="nav-item" style="color:#ff5252"><span class="nav-icon">🚨</span>Fraud Alerts <span style="margin-left:auto;background:#1a0a0a;border:1px solid #ff525240;color:#ff5252;font-size:10px;padding:1px 6px;border-radius:10px;font-family:var(--mono)">3</span></div>
+    <div class="nav-item"><span class="nav-icon">🛡️</span>TrustMesh</div>
+    <div class="sidebar-section">Analytics</div>
+    <div class="nav-item"><span class="nav-icon">📈</span>Reports</div>
+    <div class="nav-item"><span class="nav-icon">👥</span>Workers</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div><span class="status-dot"></span><span class="status-text">All systems live</span></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-title">Live Operations Dashboard</div>
+    <div class="topbar-right">
+      <select class="city-select">
+        <option>Bengaluru</option>
+        <option>Mumbai</option>
+        <option>Delhi</option>
+        <option>Hyderabad</option>
+      </select>
+      <div class="time-badge" id="liveClock">--:--:--</div>
+      <div class="alert-badge" onclick="scrollToFraud()">🚨 3 Fraud Alerts</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI ROW -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Workers</div>
+        <div class="kpi-value green" id="kpiWorkers">1,847</div>
+        <div class="kpi-delta up">↑ 12% vs last week</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Payouts Today</div>
+        <div class="kpi-value yellow" id="kpiPayouts">₹84,240</div>
+        <div class="kpi-delta up">↑ 8 disruption events</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Fraud Blocked</div>
+        <div class="kpi-value red" id="kpiFraud">23</div>
+        <div class="kpi-delta up" style="color:var(--green)">↑ TrustMesh active</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Weekly Revenue</div>
+        <div class="kpi-value blue">₹7.27L</div>
+        <div class="kpi-delta up">3,000 workers</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Loss Ratio</div>
+        <div class="kpi-value purple">63%</div>
+        <div class="kpi-delta up" style="color:var(--green)">↓ Healthy (target &lt;70%)</div>
+      </div>
+    </div>
+
+    <!-- ZONE MAP + SCORE CHART -->
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🗺️ Live Zone Risk Map — Bengaluru</div>
+          <div class="panel-badge badge-blue">LIVE · 15min</div>
+        </div>
+        <div class="panel-body">
+          <div class="zone-map-wrap">
+            <div class="zone-map-bg"></div>
+            <div class="zones" id="zonesContainer">
+              <!-- Zones injected by JS -->
+            </div>
+            <div class="map-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#00e676"></div>Low 0–30</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#ffd740"></div>Med 31–60</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#ff5252"></div>High 61–80</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#b388ff"></div>Extreme 81+</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">📈 SafarScore — 24hr Trend</div>
+          <div class="panel-badge badge-green">Koramangala</div>
+        </div>
+        <div class="panel-body">
+          <canvas id="scoreChart"></canvas>
+          <div style="font-size:11px;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between">
+            <span>6 AM</span><span>10 AM</span><span>2 PM</span><span>6 PM</span><span>Now</span>
+          </div>
+          <div style="margin-top:12px;background:var(--surface2);border-radius:8px;padding:10px 14px;display:flex;gap:16px">
+            <div>
+              <div style="font-size:10px;color:var(--muted)">Current Score</div>
+              <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--yellow)" id="currentScore">48</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--muted)">Peak Today</div>
+              <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--red)">72</div>
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--muted)">Trigger Events</div>
+              <div style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--green)">2</div>
+            </div>
+            <div style="margin-left:auto">
+              <div style="font-size:10px;color:var(--muted)">48-hr Forecast</div>
+              <div style="font-size:12px;font-weight:600;color:var(--yellow);margin-top:4px">⚠️ Rain likely</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAYOUT FEED + FRAUD ALERTS -->
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">💰 Live Payout Feed</div>
+          <div class="panel-badge badge-green" id="payoutCount">14 today</div>
+        </div>
+        <div class="panel-body">
+          <div class="payout-feed" id="payoutFeed">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="fraudPanel">
+        <div class="panel-header">
+          <div class="panel-title">🛡️ TrustMesh Fraud Feed</div>
+          <div class="panel-badge badge-red">3 Active</div>
+        </div>
+        <div class="panel-body">
+          <div class="fraud-feed" id="fraudFeed">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLAN DISTRIBUTION + FINANCIALS -->
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">📦 Weekly Plan Distribution</div>
+          <div class="panel-badge badge-blue">3,000 workers</div>
+        </div>
+        <div class="panel-body">
+          <div class="plan-dist">
+            <div class="plan-dist-row">
+              <div class="plan-dist-name">Light</div>
+              <div class="plan-dist-bar-track"><div class="plan-dist-fill" style="width:15%;background:#40c4ff">450</div></div>
+              <div class="plan-dist-count">15%</div>
+            </div>
+            <div class="plan-dist-row">
+              <div class="plan-dist-name">Regular</div>
+              <div class="plan-dist-bar-track"><div class="plan-dist-fill" style="width:20%;background:#b388ff">600</div></div>
+              <div class="plan-dist-count">20%</div>
+            </div>
+            <div class="plan-dist-row">
+              <div class="plan-dist-name">Standard</div>
+              <div class="plan-dist-bar-track"><div class="plan-dist-fill" style="width:40%;background:#00e676">1,200</div></div>
+              <div class="plan-dist-count">40%</div>
+            </div>
+            <div class="plan-dist-row">
+              <div class="plan-dist-name">Pro</div>
+              <div class="plan-dist-bar-track"><div class="plan-dist-fill" style="width:20%;background:#ffd740">600</div></div>
+              <div class="plan-dist-count">20%</div>
+            </div>
+            <div class="plan-dist-row">
+              <div class="plan-dist-name">Max</div>
+              <div class="plan-dist-bar-track"><div class="plan-dist-fill" style="width:5%;background:#ff5252">150</div></div>
+              <div class="plan-dist-count">5%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">💼 Weekly Financial Summary</div>
+          <div class="panel-badge badge-green">Week 12</div>
+        </div>
+        <div class="panel-body">
+          <div class="fin-grid">
+            <div class="fin-item">
+              <div class="fin-item-val" style="color:var(--green)">₹7.27L</div>
+              <div class="fin-item-lbl">Premium Collected</div>
+            </div>
+            <div class="fin-item">
+              <div class="fin-item-val" style="color:var(--red)">₹4.56L</div>
+              <div class="fin-item-lbl">Total Payouts</div>
+            </div>
+            <div class="fin-item">
+              <div class="fin-item-val" style="color:var(--blue)">₹2.71L</div>
+              <div class="fin-item-lbl">Operating Margin</div>
+            </div>
+            <div class="fin-item">
+              <div class="fin-item-val" style="color:var(--yellow)">37%</div>
+              <div class="fin-item-lbl">Margin %</div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px">
+              <span>Loss Ratio</span><span style="color:var(--green)">63% · Target &lt;70% ✓</span>
+            </div>
+            <div class="loss-ratio-bar"><div class="loss-ratio-fill"></div></div>
+          </div>
+          <div style="margin-top:12px;background:var(--surface2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted)">
+            Break-even: <strong style="color:var(--text)">94 workers</strong> · Current: <strong style="color:var(--green)">3,000 · 32× above</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BOTTOM NAV (mobile) -->
+<nav style="position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 0 16px;z-index:100;display:none" id="mobileNav">
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-decoration:none;" href="worker-app.html"><span style="font-size:20px">🏠</span>Home</a>
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-decoration:none;" href="onboarding.html"><span style="font-size:20px">🧑</span>Profile</a>
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--green);text-decoration:none;" href="admin-dashboard.html"><span style="font-size:20px">📊</span>Admin</a>
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-decoration:none;" href="demo-controller.html"><span style="font-size:20px">🎮</span>Demo</a>
+</nav>
+
+<script>
+// CLOCK
+setInterval(() => {
+  document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('en-IN');
+}, 1000);
+
+// ZONES DATA
+const zones = [
+  { name: 'Koramangala', score: 48, cls: 'zone-yellow', x: 42, y: 38, size: 80 },
+  { name: 'Indiranagar', score: 28, cls: 'zone-green', x: 62, y: 20, size: 70 },
+  { name: 'HSR Layout', score: 72, cls: 'zone-red', x: 55, y: 58, size: 75 },
+  { name: 'Whitefield', score: 21, cls: 'zone-green', x: 78, y: 40, size: 65 },
+  { name: 'JP Nagar', score: 87, cls: 'zone-black', x: 22, y: 60, size: 78 },
+  { name: 'Malleshwaram', score: 33, cls: 'zone-yellow', x: 18, y: 25, size: 65 },
+];
+
+const container = document.getElementById('zonesContainer');
+zones.forEach(z => {
+  const el = document.createElement('div');
+  el.className = 'zone-circle ' + z.cls;
+  el.style.cssText = `left:${z.x}%;top:${z.y}%;width:${z.size}px;height:${z.size}px;transform:translate(-50%,-50%)`;
+  el.innerHTML = `<div class="zone-name">${z.name}</div><div class="zone-score">${z.score}</div>`;
+  container.appendChild(el);
+});
+
+// SCORE CHART (canvas)
+const canvas = document.getElementById('scoreChart');
+const ctx = canvas.getContext('2d');
+canvas.width = canvas.offsetWidth * 2;
+canvas.height = 180 * 2;
+ctx.scale(2, 2);
+const w = canvas.offsetWidth; const h = 180;
+
+// Score data points (24 hrs, 15min intervals)
+const scores = [22,20,18,25,30,28,32,35,38,40,42,38,35,32,30,28,30,35,42,55,65,72,65,58,48,42,38,35,40,48,50,48,45,42,40,38,36,34,32,30,28,26,24,22,20,22,25,28,32,35,38,42,46,50,55,62,70,65,55,45,40,35,30,28,25,22,20,19,18,20,22,25,28,32,35,40,45,50,55,58,48,42,38,35,32,30,28,26,24,22,20,18,22,26,30,34];
+
+const pad = 10;
+const dataW = w - pad * 2;
+const dataH = h - pad * 2 - 20;
+
+// Grid lines
+ctx.strokeStyle = '#22262e';
+ctx.lineWidth = 1;
+[0, 30, 60, 100].forEach(v => {
+  const y = pad + dataH - (v / 100) * dataH;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+  ctx.fillStyle = '#5a6070'; ctx.font = '10px JetBrains Mono'; ctx.fillText(v, 2, y + 4);
+});
+
+// Trigger line at 60
+const ty = pad + dataH - (60 / 100) * dataH;
+ctx.strokeStyle = '#ff525260'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+ctx.beginPath(); ctx.moveTo(pad, ty); ctx.lineTo(w - pad, ty); ctx.stroke();
+ctx.setLineDash([]);
+ctx.fillStyle = '#ff5252'; ctx.font = 'bold 10px JetBrains Mono'; ctx.fillText('TRIGGER', w - 65, ty - 4);
+
+// Gradient fill
+const grad = ctx.createLinearGradient(0, 0, 0, dataH);
+grad.addColorStop(0, '#00e67625');
+grad.addColorStop(1, '#00e67605');
+
+const pts = scores.map((s, i) => ({
+  x: pad + (i / (scores.length - 1)) * dataW,
+  y: pad + dataH - (s / 100) * dataH
+}));
+
+ctx.beginPath();
+ctx.moveTo(pts[0].x, pts[0].y);
+pts.forEach(p => ctx.lineTo(p.x, p.y));
+ctx.lineTo(pts[pts.length-1].x, h - pad - 20);
+ctx.lineTo(pts[0].x, h - pad - 20);
+ctx.closePath();
+ctx.fillStyle = grad; ctx.fill();
+
+// Line
+ctx.beginPath();
+ctx.moveTo(pts[0].x, pts[0].y);
+pts.forEach((p, i) => {
+  const col = p.y < ty ? '#ff5252' : scores[i] > 30 ? '#ffd740' : '#00e676';
+  if (i > 0) {
+    ctx.strokeStyle = pts[i-1].y < ty ? '#ff5252' : '#00e676';
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pts[i-1].x, pts[i-1].y);
+  }
+  ctx.lineTo(p.x, p.y);
+});
+ctx.strokeStyle = '#00e676'; ctx.lineWidth = 2; ctx.stroke();
+
+// PAYOUT FEED
+const payoutData = [
+  { name: 'Ravi K.', zone: 'Koramangala', reason: 'Heavy Rain', amt: 420, time: '7:38 PM', icon: '💧', cls: 'pi-green', color: '#00e676' },
+  { name: 'Sunita M.', zone: 'HSR Layout', reason: 'Flash Flood', amt: 720, time: '7:41 PM', icon: '🌊', cls: 'pi-green', color: '#00e676' },
+  { name: 'Deepak R.', zone: 'JP Nagar', reason: 'Flash Flood', amt: 630, time: '7:39 PM', icon: '🌊', cls: 'pi-green', color: '#00e676' },
+  { name: 'Amit P.', zone: 'Koramangala', reason: 'High AQI >300', amt: 280, time: '6:12 PM', icon: '💨', cls: 'pi-yellow', color: '#ffd740' },
+  { name: 'Priya S.', zone: 'Indiranagar', reason: 'App Outage', amt: 210, time: '5:50 PM', icon: '📱', cls: 'pi-yellow', color: '#ffd740' },
+  { name: 'Vikram D.', zone: 'Whitefield', reason: 'Strike Alert', amt: 380, time: '4:20 PM', icon: '✊', cls: 'pi-green', color: '#00e676' },
+  { name: 'Nisha R.', zone: 'Malleshwaram', reason: 'Heavy Rain', amt: 340, time: '3:55 PM', icon: '💧', cls: 'pi-green', color: '#00e676' },
+];
+
+const feed = document.getElementById('payoutFeed');
+payoutData.forEach(p => {
+  feed.innerHTML += `
+    <div class="payout-item">
+      <div class="payout-item-icon ${p.cls}">${p.icon}</div>
+      <div class="payout-item-info">
+        <div class="payout-item-name">${p.name}</div>
+        <div class="payout-item-detail">${p.zone} · ${p.reason}</div>
+      </div>
+      <div class="payout-item-amt">
+        <div class="payout-item-val" style="color:${p.color}">+₹${p.amt}</div>
+        <div class="payout-item-time">${p.time}</div>
+      </div>
+    </div>`;
+});
+
+// FRAUD FEED
+const fraudData = [
+  { sev: 'sev-red', title: '🚨 GPS Spoof Ring Detected', detail: '200 simultaneous activations in JP Nagar. 62% with no zone history. Telegram syndicate pattern.', meta: '7:42 PM · JP Nagar · 200 workers · BPS avg: 4', action: 'Block Zone', cls: 'fa-block' },
+  { sev: 'sev-yellow', title: '⚠️ Soft Flag — Low BPS', detail: 'Worker ID #4821 BPS: 58. Old phone, weak GPS signal. Pre-disruption activity confirmed (2 orders).', meta: '7:35 PM · Koramangala · BPS: 58', action: 'Fast Track', cls: 'fa-review' },
+  { sev: 'sev-red', title: '🚫 Velocity Impossible', detail: 'Worker ID #7203 claimed Whitefield location 4 mins after confirmed HSR delivery. 22 km in 4 min.', meta: '7:28 PM · Whitefield · 330 km/hr impossible', action: 'Hard Block', cls: 'fa-block' },
+  { sev: 'sev-green', title: '✅ Ring Resolved — Fast Track', detail: '14 legitimate workers caught in JP Nagar hold. Pre-disruption activity confirmed. ₹75 credit applied.', meta: '7:20 PM · JP Nagar · 14 workers fast-tracked', action: 'Approve + Credit', cls: 'fa-pass' },
+];
+
+const fFeed = document.getElementById('fraudFeed');
+fraudData.forEach(f => {
+  fFeed.innerHTML += `
+    <div class="fraud-item">
+      <div class="fraud-severity ${f.sev}"></div>
+      <div class="fraud-content">
+        <div class="fraud-title">${f.title}</div>
+        <div class="fraud-detail">${f.detail}</div>
+        <div class="fraud-meta">${f.meta}</div>
+      </div>
+      <button class="fraud-action ${f.cls}">${f.action}</button>
+    </div>`;
+});
+
+function scrollToFraud() {
+  document.getElementById('fraudPanel').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Animate KPI tickers
+function animateNum(el, target, prefix = '', suffix = '') {
+  let current = 0;
+  const step = target / 30;
+  const interval = setInterval(() => {
+    current += step;
+    if (current >= target) { current = target; clearInterval(interval); }
+    el.textContent = prefix + Math.round(current).toLocaleString('en-IN') + suffix;
+  }, 30);
+}
+</script>
+</body>
+</html>

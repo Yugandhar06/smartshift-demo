@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartShift+ | Worker App</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #1a1d24;
+    --border: #252830;
+    --green: #00e676;
+    --yellow: #ffd740;
+    --red: #ff5252;
+    --black-score: #b388ff;
+    --blue: #40c4ff;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* TOP NAV */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .nav-logo span { color: var(--green); }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .plan-badge {
+    background: #1a2e1a; border: 1px solid #00e67640;
+    color: var(--green); font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 20px; font-family: var(--mono);
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+  }
+
+  /* MAIN SCROLL */
+  .main { padding: 20px; max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  /* GREETING */
+  .greeting { padding: 4px 0; }
+  .greeting h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .greeting p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  /* SAFARSCORE CARD */
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.5s;
+  }
+  .score-card::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--score-glow, #00e67615) 0%, transparent 70%);
+    pointer-events: none;
+    transition: background 0.5s;
+  }
+  .score-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .score-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; }
+  .score-zone { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .score-zone span { color: var(--text); font-weight: 600; }
+
+  .score-display {
+    display: flex; align-items: flex-end; gap: 16px;
+    margin: 16px 0 12px;
+  }
+  .score-number {
+    font-size: 72px; font-weight: 700; line-height: 1;
+    font-family: var(--mono);
+    color: var(--score-color, var(--green));
+    transition: color 0.5s;
+  }
+  .score-right { flex: 1; }
+  .score-level {
+    font-size: 14px; font-weight: 700;
+    color: var(--score-color, var(--green));
+    text-transform: uppercase; letter-spacing: 1px;
+    transition: color 0.5s;
+  }
+  .score-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+  /* SCORE BAR */
+  .score-bar-wrap { margin-top: 8px; }
+  .score-bar-track {
+    height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%; border-radius: 3px;
+    background: var(--score-color, var(--green));
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1), background 0.5s;
+    width: 28%;
+  }
+  .score-bar-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--muted); font-family: var(--mono);
+    margin-top: 6px;
+  }
+  .score-update { font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .score-update span { color: var(--green); }
+
+  /* TRIGGER ALERT */
+  .trigger-alert {
+    background: #1a0a0a; border: 1px solid var(--red);
+    border-radius: 12px; padding: 12px 16px;
+    display: none; align-items: center; gap: 10px;
+    animation: slideIn 0.3s ease;
+  }
+  .trigger-alert.show { display: flex; }
+  .trigger-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--red);
+    animation: pulse-red 1s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse-red {
+    0%,100% { box-shadow: 0 0 0 0 #ff525240; }
+    50% { box-shadow: 0 0 0 6px transparent; }
+  }
+  .trigger-text { font-size: 13px; font-weight: 600; }
+  .trigger-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* SHIFT TOGGLE */
+  .shift-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .shift-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .shift-title { font-size: 14px; font-weight: 600; }
+  .shift-time { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  .shift-btn {
+    width: 100%; padding: 16px;
+    border-radius: 14px; border: none; cursor: pointer;
+    font-family: var(--font); font-size: 15px; font-weight: 700;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .shift-btn.start {
+    background: var(--green); color: #000;
+  }
+  .shift-btn.start:hover { background: #00ff88; transform: translateY(-1px); }
+  .shift-btn.stop {
+    background: #1a0a0a; color: var(--red);
+    border: 1px solid var(--red);
+  }
+  .shift-btn.stop:hover { background: #2a0a0a; }
+
+  .shift-stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px; margin-top: 16px;
+  }
+  .shift-stat { text-align: center; }
+  .shift-stat-val { font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--green); }
+  .shift-stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px; }
+
+  /* PAYOUT NOTIFICATION */
+  .payout-notif {
+    background: #0a1a0a; border: 1px solid var(--green);
+    border-radius: 16px; padding: 20px;
+    display: none;
+    animation: slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .payout-notif.show { display: block; }
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(20px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+  .payout-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .payout-icon { font-size: 28px; }
+  .payout-title { font-size: 16px; font-weight: 700; color: var(--green); }
+  .payout-sub { font-size: 12px; color: var(--muted); }
+
+  .payout-amount {
+    font-size: 48px; font-weight: 700; font-family: var(--mono);
+    color: var(--green); text-align: center;
+    padding: 16px 0;
+  }
+  .payout-breakdown {
+    background: #0d1f0d; border-radius: 10px; padding: 12px 16px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .payout-row {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted);
+  }
+  .payout-row span:last-child { color: var(--text); font-family: var(--mono); font-weight: 600; }
+  .payout-row.total { color: var(--text); font-weight: 700; border-top: 1px solid #1a3a1a; padding-top: 6px; margin-top: 2px; }
+  .payout-row.total span:last-child { color: var(--green); font-size: 14px; }
+
+  .payout-upi {
+    background: #1a2e1a; border-radius: 10px;
+    padding: 10px 16px; margin-top: 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; color: var(--green);
+  }
+
+  /* WEEKLY PLAN CARD */
+  .plan-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .plan-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .plan-card-title { font-size: 14px; font-weight: 600; }
+  .plan-tag {
+    background: #1a2030; border: 1px solid #40c4ff40;
+    color: var(--blue); font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px; font-family: var(--mono);
+  }
+  .plan-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .plan-row:last-child { border-bottom: none; }
+  .plan-row-label { font-size: 12px; color: var(--muted); }
+  .plan-row-value { font-size: 13px; font-weight: 600; font-family: var(--mono); }
+  .plan-row-value.green { color: var(--green); }
+  .plan-row-value.blue { color: var(--blue); }
+
+  /* WEEK SUMMARY */
+  .week-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .week-title { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  .week-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .week-item {
+    background: var(--surface2); border-radius: 12px; padding: 14px;
+  }
+  .week-item-val { font-size: 22px; font-weight: 700; font-family: var(--mono); }
+  .week-item-val.green { color: var(--green); }
+  .week-item-val.yellow { color: var(--yellow); }
+  .week-item-val.red { color: var(--red); }
+  .week-item-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .week-net {
+    background: #0a1a0a; border: 1px solid #00e67630;
+    border-radius: 12px; padding: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 10px;
+  }
+  .week-net-label { font-size: 13px; font-weight: 600; }
+  .week-net-value { font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--green); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around;
+    padding: 10px 0 20px;
+    z-index: 100;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    font-size: 10px; color: var(--muted);
+    cursor: pointer; padding: 4px 16px;
+    transition: color 0.2s;
+    text-decoration: none;
+  }
+  .nav-item.active { color: var(--green); }
+  .nav-item-icon { font-size: 20px; }
+
+  /* DEMO CONTROLS */
+  .demo-controls {
+    background: #13101a; border: 1px solid #b388ff40;
+    border-radius: 20px; padding: 20px;
+    margin-bottom: 80px;
+  }
+  .demo-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--black-score);
+    margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+  }
+  .demo-title::before { content: '⚡'; }
+  .demo-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .demo-btn {
+    padding: 10px 14px; border-radius: 10px; border: 1px solid;
+    cursor: pointer; font-family: var(--font);
+    font-size: 12px; font-weight: 600;
+    transition: all 0.2s; text-align: center;
+  }
+  .demo-btn.rain {
+    background: #0a1525; border-color: #40c4ff40; color: var(--blue);
+  }
+  .demo-btn.rain:hover { background: #0f1e35; border-color: var(--blue); }
+  .demo-btn.flood {
+    background: #150a0a; border-color: #ff525240; color: var(--red);
+  }
+  .demo-btn.flood:hover { background: #201010; border-color: var(--red); }
+  .demo-btn.normal {
+    background: #0a1a0a; border-color: #00e67640; color: var(--green);
+  }
+  .demo-btn.normal:hover { background: #0f2010; border-color: var(--green); }
+  .demo-btn.spoofer {
+    background: #1a150a; border-color: #ffd74040; color: var(--yellow);
+  }
+  .demo-btn.spoofer:hover { background: #251e0e; border-color: var(--yellow); }
+
+  .spacer { height: 80px; }
+
+  /* SIGNAL PILLS */
+  .signals-row { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .signal-pill {
+    font-size: 10px; font-weight: 600; font-family: var(--mono);
+    padding: 3px 8px; border-radius: 6px;
+    border: 1px solid; transition: all 0.3s;
+  }
+  .signal-pill.inactive { background: var(--surface2); border-color: var(--border); color: var(--muted); }
+  .signal-pill.active-g { background: #0a1a0a; border-color: var(--green); color: var(--green); }
+  .signal-pill.active-r { background: #1a0a0a; border-color: var(--red); color: var(--red); }
+
+  /* BPS badge */
+  .bps-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #0a1a0a; border: 1px solid var(--green);
+    border-radius: 8px; padding: 4px 10px;
+    font-size: 12px; font-weight: 700; font-family: var(--mono);
+    color: var(--green); margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">Smart<span>Shift+</span></div>
+  <div class="nav-right">
+    <div class="plan-badge">STANDARD PLAN</div>
+    <div class="avatar">R</div>
+  </div>
+</nav>
+
+<div class="main">
+  <!-- GREETING -->
+  <div class="greeting">
+    <h2>Good evening, Ravi 👋</h2>
+    <p>Koramangala · Monday, Week 12</p>
+  </div>
+
+  <!-- SAFARSCORE CARD -->
+  <div class="score-card" id="scoreCard">
+    <div class="score-header">
+      <div class="score-label">SafarScore™</div>
+      <div class="score-zone">Zone: <span>Koramangala</span></div>
+    </div>
+    <div class="score-display">
+      <div class="score-number" id="scoreNum">28</div>
+      <div class="score-right">
+        <div class="score-level" id="scoreLevel">LOW RISK</div>
+        <div class="score-desc" id="scoreDesc">Clear skies. Normal order volume. Safe to work.</div>
+      </div>
+    </div>
+    <div class="score-bar-wrap">
+      <div class="score-bar-track">
+        <div class="score-bar-fill" id="scoreBar"></div>
+      </div>
+      <div class="score-bar-labels">
+        <span>0</span><span>LOW</span><span>MED</span><span>HIGH</span><span>100</span>
+      </div>
+    </div>
+    <div class="score-update">Updates every 15 min · Last updated <span id="lastUpdate">just now</span></div>
+
+    <!-- Signal pills -->
+    <div class="signals-row">
+      <div class="signal-pill inactive" id="pill-rain">🌧 Rain</div>
+      <div class="signal-pill inactive" id="pill-aqi">💨 AQI</div>
+      <div class="signal-pill inactive" id="pill-demand">📦 Demand Drop</div>
+      <div class="signal-pill inactive" id="pill-bps">📍 Presence</div>
+    </div>
+  </div>
+
+  <!-- TRIGGER ALERT -->
+  <div class="trigger-alert" id="triggerAlert">
+    <div class="trigger-dot"></div>
+    <div>
+      <div class="trigger-text">⚡ Disruption Detected — Payout Triggered</div>
+      <div class="trigger-sub" id="triggerSub">Heavy rain 22mm/hr · 3-signal validation running...</div>
+    </div>
+  </div>
+
+  <!-- SHIFT CARD -->
+  <div class="shift-card">
+    <div class="shift-header">
+      <div class="shift-title">MicroShield™ Coverage</div>
+      <div class="shift-time" id="shiftTimer">Not active</div>
+    </div>
+    <button class="shift-btn start" id="shiftBtn" onclick="toggleShift()">
+      <span>▶</span> Start Shift
+    </button>
+    <div class="shift-stats">
+      <div class="shift-stat">
+        <div class="shift-stat-val" id="hoursToday">0.0</div>
+        <div class="shift-stat-lbl">Hrs Today</div>
+      </div>
+      <div class="shift-stat">
+        <div class="shift-stat-val" id="ordersToday">0</div>
+        <div class="shift-stat-lbl">Orders</div>
+      </div>
+      <div class="shift-stat">
+        <div class="shift-stat-val" id="earnedToday">₹0</div>
+        <div class="shift-stat-lbl">Earned</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYOUT NOTIFICATION -->
+  <div class="payout-notif" id="payoutNotif">
+    <div class="payout-header">
+      <div class="payout-icon">💰</div>
+      <div>
+        <div class="payout-title">Payout Approved!</div>
+        <div class="payout-sub">Disruption confirmed · All 3 signals matched</div>
+      </div>
+    </div>
+    <div class="payout-amount" id="payoutAmt">₹420</div>
+    <div class="payout-breakdown">
+      <div class="payout-row"><span>PEB (expected)</span><span>₹900</span></div>
+      <div class="payout-row"><span>Actual earned</span><span id="actualEarned">₹300</span></div>
+      <div class="payout-row"><span>Income gap</span><span id="incomeGap">₹600</span></div>
+      <div class="payout-row"><span>Coverage (70%)</span><span id="coverageCalc">× 0.70</span></div>
+      <div class="payout-row"><span>Confidence (3/3)</span><span>× 100%</span></div>
+      <div class="payout-row total"><span>Payout</span><span id="payoutFinal">₹420</span></div>
+    </div>
+    <div class="payout-upi">
+      ✅ ₹<span id="payoutUpiAmt">420</span> sent to PhonePe · UPI · <span id="payoutTime">18 min</span>
+    </div>
+    <div class="bps-badge">BPS: 91 / 100 · Genuine presence confirmed</div>
+  </div>
+
+  <!-- PLAN CARD -->
+  <div class="plan-card">
+    <div class="plan-card-header">
+      <div class="plan-card-title">Weekly Coverage Plan</div>
+      <div class="plan-tag">STANDARD</div>
+    </div>
+    <div class="plan-row">
+      <span class="plan-row-label">Weekly Premium</span>
+      <span class="plan-row-value green">₹249 / week</span>
+    </div>
+    <div class="plan-row">
+      <span class="plan-row-label">Coverage Ratio</span>
+      <span class="plan-row-value">70% of gap</span>
+    </div>
+    <div class="plan-row">
+      <span class="plan-row-label">Max Weekly Payout</span>
+      <span class="plan-row-value blue">₹3,500</span>
+    </div>
+    <div class="plan-row">
+      <span class="plan-row-label">Hours Covered</span>
+      <span class="plan-row-value">Up to 55 hrs/week</span>
+    </div>
+    <div class="plan-row">
+      <span class="plan-row-label">Next Billing</span>
+      <span class="plan-row-value">Monday 6:00 AM</span>
+    </div>
+  </div>
+
+  <!-- WEEK SUMMARY -->
+  <div class="week-card">
+    <div class="week-title">📊 This Week's Summary</div>
+    <div class="week-grid">
+      <div class="week-item">
+        <div class="week-item-val green" id="wkPremium">₹249</div>
+        <div class="week-item-lbl">Premium Paid</div>
+      </div>
+      <div class="week-item">
+        <div class="week-item-val yellow" id="wkPayout">₹0</div>
+        <div class="week-item-lbl">Payouts Received</div>
+      </div>
+      <div class="week-item">
+        <div class="week-item-val" id="wkHours">18.5</div>
+        <div class="week-item-lbl">Hours Worked</div>
+      </div>
+      <div class="week-item">
+        <div class="week-item-val" id="wkDisruptions">0</div>
+        <div class="week-item-lbl">Disruptions</div>
+      </div>
+    </div>
+    <div class="week-net">
+      <div class="week-net-label">Net Position This Week</div>
+      <div class="week-net-value" id="wkNet">-₹249</div>
+    </div>
+  </div>
+
+  <!-- DEMO CONTROLS -->
+  <div class="demo-controls">
+    <div class="demo-title">Demo Scenarios</div>
+    <div class="demo-btn-grid">
+      <div class="demo-btn rain" onclick="simulateRain()">🌧 Heavy Rain</div>
+      <div class="demo-btn flood" onclick="simulateFlood()">🌊 Flash Flood</div>
+      <div class="demo-btn spoofer" onclick="simulateSpoofer()">🚫 GPS Spoofer</div>
+      <div class="demo-btn normal" onclick="resetNormal()">✅ Reset Normal</div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <a class="nav-item active" href="worker-app.html">
+    <div class="nav-item-icon">🏠</div>Home
+  </a>
+  <a class="nav-item" href="onboarding.html">
+    <div class="nav-item-icon">🧑</div>Profile
+  </a>
+  <a class="nav-item" href="admin-dashboard.html">
+    <div class="nav-item-icon">📊</div>Admin
+  </a>
+  <a class="nav-item" href="demo-controller.html">
+    <div class="nav-item-icon">🎮</div>Demo
+  </a>
+</nav>
+
+<script>
+let shiftActive = false;
+let shiftStart = null;
+let shiftInterval = null;
+let ordersCount = 3;
+let earnedAmount = 300;
+let weekPayout = 0;
+let weekDisruptions = 0;
+
+function toggleShift() {
+  shiftActive = !shiftActive;
+  const btn = document.getElementById('shiftBtn');
+  if (shiftActive) {
+    shiftStart = Date.now();
+    btn.className = 'shift-btn stop';
+    btn.innerHTML = '<span>⏹</span> End Shift';
+    document.getElementById('ordersToday').textContent = ordersCount;
+    document.getElementById('earnedToday').textContent = '₹' + earnedAmount;
+    shiftInterval = setInterval(updateShiftTimer, 1000);
+  } else {
+    clearInterval(shiftInterval);
+    document.getElementById('shiftTimer').textContent = 'Ended';
+    btn.className = 'shift-btn start';
+    btn.innerHTML = '<span>▶</span> Start Shift';
+  }
+}
+
+function updateShiftTimer() {
+  if (!shiftStart) return;
+  const elapsed = Date.now() - shiftStart;
+  const mins = Math.floor(elapsed / 60000);
+  const secs = Math.floor((elapsed % 60000) / 1000);
+  const hrs = (elapsed / 3600000).toFixed(1);
+  document.getElementById('shiftTimer').textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')} active`;
+  document.getElementById('hoursToday').textContent = hrs;
+}
+
+function setScore(val, level, desc, colorVar, glowVar) {
+  document.getElementById('scoreNum').textContent = val;
+  document.getElementById('scoreLevel').textContent = level;
+  document.getElementById('scoreDesc').textContent = desc;
+  document.getElementById('scoreBar').style.width = val + '%';
+
+  const card = document.getElementById('scoreCard');
+  const num = document.getElementById('scoreNum');
+  const lvl = document.getElementById('scoreLevel');
+  const bar = document.getElementById('scoreBar');
+
+  num.style.color = colorVar;
+  lvl.style.color = colorVar;
+  bar.style.background = colorVar;
+  card.style.setProperty('--score-glow', glowVar);
+  card.style.borderColor = colorVar + '40';
+}
+
+function activatePill(id, type) {
+  const p = document.getElementById(id);
+  p.className = 'signal-pill ' + type;
+}
+function resetPills() {
+  ['pill-rain','pill-aqi','pill-demand','pill-bps'].forEach(id => {
+    document.getElementById(id).className = 'signal-pill inactive';
+  });
+}
+
+function simulateRain() {
+  if (!shiftActive) toggleShift();
+  resetPills();
+
+  // Score rises
+  animateScore(28, 63, () => {
+    setScore(63, 'HIGH RISK', 'Heavy rain 22mm/hr. Deliveries affected. Payout trigger active.', '#ff5252', '#ff525215');
+    document.getElementById('triggerAlert').classList.add('show');
+    document.getElementById('triggerSub').textContent = 'Heavy rain 22mm/hr · 3-signal validation running...';
+
+    // Activate signals one by one
+    setTimeout(() => activatePill('pill-rain', 'active-r'), 400);
+    setTimeout(() => activatePill('pill-bps', 'active-g'), 900);
+    setTimeout(() => activatePill('pill-demand', 'active-r'), 1400);
+
+    // Show payout after delay
+    setTimeout(() => {
+      document.getElementById('triggerSub').textContent = '✅ 3/3 signals confirmed · Payout calculating...';
+      setTimeout(() => showPayout(420, 300, 600, '₹420', '18 min'), 1500);
+    }, 2000);
+  });
+}
+
+function simulateFlood() {
+  if (!shiftActive) toggleShift();
+  resetPills();
+
+  animateScore(28, 87, () => {
+    setScore(87, 'EXTREME', 'Flash flood alert. Zero orders required. Full protection active.', '#b388ff', '#b388ff15');
+    document.getElementById('triggerAlert').classList.add('show');
+    document.getElementById('triggerSub').textContent = 'IMD flood alert · Extreme event — GPS presence only needed';
+
+    setTimeout(() => activatePill('pill-rain', 'active-r'), 300);
+    setTimeout(() => activatePill('pill-bps', 'active-g'), 600);
+    setTimeout(() => activatePill('pill-demand', 'active-r'), 900);
+
+    setTimeout(() => {
+      document.getElementById('triggerSub').textContent = '✅ 3/3 confirmed · Full payout — Extreme event';
+      setTimeout(() => showPayout(720, 0, 900, '₹720', '22 min'), 1500);
+    }, 2000);
+  });
+}
+
+function simulateSpoofer() {
+  resetPills();
+  document.getElementById('payoutNotif').classList.remove('show');
+  document.getElementById('triggerAlert').classList.remove('show');
+
+  setScore(65, 'HIGH RISK', 'Attempting GPS spoof from home...', '#ff5252', '#ff525215');
+
+  setTimeout(() => {
+    document.getElementById('triggerAlert').classList.add('show');
+    document.getElementById('triggerSub').textContent = '🚨 TrustMesh: Mock location flag DETECTED — Hard block';
+
+    setTimeout(() => {
+      document.getElementById('scoreNum').style.color = '#ffd740';
+      document.getElementById('scoreLevel').style.color = '#ffd740';
+      document.getElementById('scoreLevel').textContent = 'FRAUD BLOCKED';
+      document.getElementById('scoreDesc').textContent = 'GPS spoof detected. BPS: 0. Hard block. ₹0 payout. Logged.';
+      document.getElementById('triggerSub').textContent = '🚫 BPS: 0/100 · Mock location + flat accelerometer + no zone history';
+      activatePill('pill-bps', 'active-r');
+    }, 1500);
+  }, 800);
+}
+
+function resetNormal() {
+  resetPills();
+  setScore(28, 'LOW RISK', 'Clear skies. Normal order volume. Safe to work.', '#00e676', '#00e67615');
+  document.getElementById('triggerAlert').classList.remove('show');
+  document.getElementById('payoutNotif').classList.remove('show');
+  document.getElementById('scoreCard').style.borderColor = '';
+}
+
+function showPayout(amt, actual, gap, amtStr, timeStr) {
+  weekPayout += amt;
+  weekDisruptions += 1;
+
+  document.getElementById('payoutAmt').textContent = amtStr;
+  document.getElementById('payoutFinal').textContent = amtStr;
+  document.getElementById('payoutUpiAmt').textContent = amt;
+  document.getElementById('payoutTime').textContent = timeStr;
+  document.getElementById('actualEarned').textContent = '₹' + actual;
+  document.getElementById('incomeGap').textContent = '₹' + gap;
+  document.getElementById('payoutNotif').classList.add('show');
+
+  // Update week summary
+  document.getElementById('wkPayout').textContent = '₹' + weekPayout;
+  document.getElementById('wkDisruptions').textContent = weekDisruptions;
+  const net = weekPayout - 249;
+  document.getElementById('wkNet').textContent = (net >= 0 ? '+₹' : '-₹') + Math.abs(net);
+  document.getElementById('wkNet').style.color = net >= 0 ? '#00e676' : '#ff5252';
+}
+
+function animateScore(from, to, callback) {
+  let current = from;
+  const step = (to - from) / 20;
+  const interval = setInterval(() => {
+    current += step;
+    if ((step > 0 && current >= to) || (step < 0 && current <= to)) {
+      current = to;
+      clearInterval(interval);
+      if (callback) callback();
+    }
+    const color = current > 80 ? '#b388ff' : current > 60 ? '#ff5252' : current > 30 ? '#ffd740' : '#00e676';
+    const glow = current > 80 ? '#b388ff15' : current > 60 ? '#ff525215' : current > 30 ? '#ffd74015' : '#00e67615';
+    document.getElementById('scoreNum').textContent = Math.round(current);
+    document.getElementById('scoreBar').style.width = current + '%';
+    document.getElementById('scoreNum').style.color = color;
+    document.getElementById('scoreBar').style.background = color;
+  }, 40);
+}
+
+// Live clock
+setInterval(() => {
+  const now = new Date();
+  document.getElementById('lastUpdate').textContent = now.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+}, 60000);
+</script>
+</body>
+</html>

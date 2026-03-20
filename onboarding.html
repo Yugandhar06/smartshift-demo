@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartShift+ | Onboarding</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10; --surface: #111318; --surface2: #1a1d24;
+    --border: #252830; --green: #00e676; --yellow: #ffd740;
+    --red: #ff5252; --blue: #40c4ff; --purple: #b388ff;
+    --text: #e8eaf0; --muted: #6b7280;
+    --font: 'Space Grotesk', sans-serif; --mono: 'JetBrains Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    height: 3px; background: var(--border);
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  }
+  .progress-fill {
+    height: 100%; background: var(--green);
+    transition: width 0.5s ease;
+  }
+
+  /* NAV */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px;
+    position: sticky; top: 3px; z-index: 100;
+  }
+  .nav-logo { font-size: 18px; font-weight: 700; }
+  .nav-logo span { color: var(--green); }
+  .step-indicator { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .step-indicator span { color: var(--text); font-weight: 700; }
+
+  /* SCREENS */
+  .screen { display: none; padding: 0 24px 40px; max-width: 440px; margin: 0 auto; }
+  .screen.active { display: block; animation: fadeUp 0.4s ease; }
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(16px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+
+  /* HERO */
+  .hero { padding: 32px 0 24px; }
+  .hero-icon { font-size: 48px; margin-bottom: 16px; }
+  .hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1.2; }
+  .hero h1 span { color: var(--green); }
+  .hero p { font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+
+  /* FORM ELEMENTS */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 8px; display: block; }
+  .form-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px; color: var(--text);
+    font-family: var(--font); font-size: 15px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-input:focus { border-color: var(--green); }
+  .form-input::placeholder { color: var(--muted); }
+
+  /* OTP INPUT */
+  .otp-row { display: flex; gap: 10px; }
+  .otp-box {
+    flex: 1; height: 56px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 12px;
+    text-align: center; font-size: 22px; font-weight: 700;
+    font-family: var(--mono); color: var(--green);
+    outline: none; transition: border-color 0.2s;
+  }
+  .otp-box:focus { border-color: var(--green); background: #0a1a0a; }
+
+  /* PLATFORM BUTTONS */
+  .platform-grid { display: flex; flex-direction: column; gap: 10px; }
+  .platform-btn {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 20px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .platform-btn:hover, .platform-btn.selected {
+    border-color: var(--green); background: #0a1a0a;
+  }
+  .platform-logo { font-size: 28px; }
+  .platform-name { font-size: 15px; font-weight: 600; }
+  .platform-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .platform-check { margin-left: auto; font-size: 18px; opacity: 0; transition: opacity 0.2s; }
+  .platform-btn.selected .platform-check { opacity: 1; }
+
+  /* PEB VISUALIZATION */
+  .peb-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; margin-top: 16px;
+  }
+  .peb-title { font-size: 13px; font-weight: 700; color: var(--green); margin-bottom: 14px; }
+  .peb-bars { display: flex; flex-direction: column; gap: 8px; }
+  .peb-row { display: flex; align-items: center; gap: 10px; }
+  .peb-time { font-size: 11px; font-family: var(--mono); color: var(--muted); width: 60px; flex-shrink: 0; }
+  .peb-bar-track { flex: 1; height: 20px; background: var(--surface2); border-radius: 6px; overflow: hidden; }
+  .peb-bar-fill {
+    height: 100%; border-radius: 6px; background: var(--green);
+    display: flex; align-items: center; padding-left: 8px;
+    font-size: 10px; font-weight: 700; color: #000;
+    transition: width 1s ease;
+  }
+  .peb-insight {
+    background: #0a1a0a; border: 1px solid #00e67630;
+    border-radius: 10px; padding: 12px 14px; margin-top: 12px;
+    font-size: 13px; color: var(--text); line-height: 1.5;
+  }
+  .peb-insight strong { color: var(--green); }
+
+  /* PLAN SELECTOR */
+  .plans { display: flex; flex-direction: column; gap: 10px; }
+  .plan-opt {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 20px; cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: space-between;
+  }
+  .plan-opt:hover { border-color: var(--blue); }
+  .plan-opt.selected { border-color: var(--green); background: #0a1a0a; }
+  .plan-opt.recommended { border-color: var(--green); }
+  .plan-opt-left {}
+  .plan-name-row { display: flex; align-items: center; gap: 8px; }
+  .plan-name { font-size: 15px; font-weight: 700; }
+  .plan-rec-badge {
+    background: #0a1a0a; border: 1px solid var(--green);
+    color: var(--green); font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 10px; font-family: var(--mono);
+  }
+  .plan-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .plan-price {
+    font-size: 18px; font-weight: 700; font-family: var(--mono);
+    color: var(--green); text-align: right;
+  }
+  .plan-price span { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .plan-radio { width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .plan-opt.selected .plan-radio { border-color: var(--green); background: var(--green); }
+  .plan-opt.selected .plan-radio::after { content: ''; width: 8px; height: 8px; background: #000; border-radius: 50%; }
+
+  /* KYC */
+  .kyc-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .kyc-step {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+    transition: all 0.4s;
+  }
+  .kyc-step.done { border-color: var(--green); background: #0a1a0a; }
+  .kyc-icon { font-size: 22px; flex-shrink: 0; }
+  .kyc-text { flex: 1; }
+  .kyc-name { font-size: 14px; font-weight: 600; }
+  .kyc-sub { font-size: 12px; color: var(--muted); }
+  .kyc-status { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .kyc-step.done .kyc-status { color: var(--green); }
+
+  /* SUCCESS */
+  .success-hero { text-align: center; padding: 32px 0 24px; }
+  .success-icon { font-size: 72px; margin-bottom: 16px; }
+  .success-hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .success-hero h1 span { color: var(--green); }
+  .success-hero p { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  .coverage-summary {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; margin-top: 16px;
+  }
+  .coverage-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .coverage-row:last-child { border-bottom: none; }
+  .coverage-label { font-size: 13px; color: var(--muted); }
+  .coverage-val { font-size: 14px; font-weight: 700; font-family: var(--mono); }
+  .coverage-val.green { color: var(--green); }
+
+  /* CTA BTN */
+  .cta-btn {
+    width: 100%; padding: 18px; border-radius: 14px; border: none;
+    background: var(--green); color: #000;
+    font-family: var(--font); font-size: 16px; font-weight: 700;
+    cursor: pointer; margin-top: 20px;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .cta-btn:hover { background: #00ff88; transform: translateY(-1px); }
+  .cta-btn.secondary {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border); margin-top: 10px;
+  }
+  .cta-btn.secondary:hover { border-color: var(--text); background: var(--surface2); transform: none; }
+
+  .info-box {
+    background: #0a1525; border: 1px solid #40c4ff30;
+    border-radius: 12px; padding: 12px 16px; margin-top: 12px;
+    font-size: 13px; color: var(--muted); line-height: 1.5;
+  }
+  .info-box strong { color: var(--blue); }
+
+  .upi-confirm {
+    background: #0a1a0a; border: 1px solid var(--green);
+    border-radius: 12px; padding: 14px 16px; margin-top: 12px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; color: var(--green); font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:14%"></div></div>
+
+<nav class="nav">
+  <div class="nav-logo">Smart<span>Shift+</span></div>
+  <div class="step-indicator">Step <span id="stepNum">1</span> of 6</div>
+</nav>
+
+<!-- SCREEN 1: WELCOME -->
+<div class="screen active" id="screen1">
+  <div class="hero">
+    <div class="hero-icon">🛵</div>
+    <h1>Your income,<br><span>protected.</span></h1>
+    <p>SmartShift+ pays you automatically when rain, floods, or outages stop you from working. No claims. No waiting. Money in your UPI in under 30 minutes.</p>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Mobile Number</label>
+    <input class="form-input" type="tel" placeholder="+91 98765 43210" value="+91 98765 43210">
+  </div>
+  <button class="cta-btn" onclick="goTo(2)">Get OTP →</button>
+  <div class="info-box"><strong>15M+ delivery workers</strong> lose 20–30% monthly income to weather disruptions. SmartShift+ is built to fix that.</div>
+</div>
+
+<!-- SCREEN 2: OTP -->
+<div class="screen" id="screen2">
+  <div class="hero">
+    <div class="hero-icon">📱</div>
+    <h1>Verify your<br><span>number</span></h1>
+    <p>OTP sent to +91 98765 43210</p>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Enter OTP</label>
+    <div class="otp-row">
+      <input class="otp-box" maxlength="1" value="4">
+      <input class="otp-box" maxlength="1" value="2">
+      <input class="otp-box" maxlength="1" value="1">
+      <input class="otp-box" maxlength="1" value="9">
+      <input class="otp-box" maxlength="1" value="8">
+      <input class="otp-box" maxlength="1" value="3">
+    </div>
+  </div>
+  <button class="cta-btn" onclick="goTo(3)">✓ Verify OTP →</button>
+  <button class="cta-btn secondary" onclick="goTo(1)">← Back</button>
+</div>
+
+<!-- SCREEN 3: PLATFORM LINK -->
+<div class="screen" id="screen3">
+  <div class="hero">
+    <div class="hero-icon">🔗</div>
+    <h1>Link your<br><span>platform</span></h1>
+    <p>SmartShift+ reads your earning history to build your personal protection baseline.</p>
+  </div>
+  <div class="platform-grid">
+    <div class="platform-btn selected" id="swiggy-btn" onclick="selectPlatform('swiggy')">
+      <div class="platform-logo">🧡</div>
+      <div>
+        <div class="platform-name">Swiggy</div>
+        <div class="platform-sub">Food delivery partner</div>
+      </div>
+      <div class="platform-check">✅</div>
+    </div>
+    <div class="platform-btn" id="zomato-btn" onclick="selectPlatform('zomato')">
+      <div class="platform-logo">🔴</div>
+      <div>
+        <div class="platform-name">Zomato</div>
+        <div class="platform-sub">Food delivery partner</div>
+      </div>
+      <div class="platform-check">✅</div>
+    </div>
+    <div class="platform-btn" id="zepto-btn" onclick="selectPlatform('zepto')">
+      <div class="platform-logo">💜</div>
+      <div>
+        <div class="platform-name">Zepto / Blinkit</div>
+        <div class="platform-sub">Grocery & Q-Commerce</div>
+      </div>
+      <div class="platform-check">✅</div>
+    </div>
+  </div>
+  <button class="cta-btn" onclick="goTo(4)" style="margin-top:20px">Authorize & Continue →</button>
+  <button class="cta-btn secondary" onclick="goTo(2)">← Back</button>
+</div>
+
+<!-- SCREEN 4: PEB -->
+<div class="screen" id="screen4">
+  <div class="hero" style="padding-bottom:12px">
+    <div class="hero-icon">🤖</div>
+    <h1>Your personal<br><span>baseline</span></h1>
+    <p>AI analyzed 8 weeks of your Swiggy earnings. Here's what it learned about Ravi.</p>
+  </div>
+  <div class="peb-card">
+    <div class="peb-title">⚡ Personal Earning Baseline (PEB)</div>
+    <div class="peb-bars">
+      <div class="peb-row">
+        <div class="peb-time">9–12 AM</div>
+        <div class="peb-bar-track">
+          <div class="peb-bar-fill" style="width:30%">₹270</div>
+        </div>
+      </div>
+      <div class="peb-row">
+        <div class="peb-time">12–3 PM</div>
+        <div class="peb-bar-track">
+          <div class="peb-bar-fill" style="width:40%">₹360</div>
+        </div>
+      </div>
+      <div class="peb-row">
+        <div class="peb-time">3–6 PM</div>
+        <div class="peb-bar-track">
+          <div class="peb-bar-fill" style="width:50%">₹450</div>
+        </div>
+      </div>
+      <div class="peb-row">
+        <div class="peb-time">6–10 PM</div>
+        <div class="peb-bar-track">
+          <div class="peb-bar-fill" style="width:100%">₹900</div>
+        </div>
+      </div>
+      <div class="peb-row">
+        <div class="peb-time">10 PM+</div>
+        <div class="peb-bar-track">
+          <div class="peb-bar-fill" style="width:25%">₹220</div>
+        </div>
+      </div>
+    </div>
+    <div class="peb-insight">
+      <strong>AI Insight:</strong> Ravi earns most on <strong>weekday evenings (6–10 PM)</strong> in Koramangala. If a disruption hits in that window, payout is calculated against <strong>₹900</strong> — not a city average.
+    </div>
+  </div>
+  <button class="cta-btn" onclick="goTo(5)">This looks right →</button>
+  <button class="cta-btn secondary" onclick="goTo(3)">← Back</button>
+</div>
+
+<!-- SCREEN 5: PLAN SELECTION -->
+<div class="screen" id="screen5">
+  <div class="hero" style="padding-bottom:12px">
+    <div class="hero-icon">🛡️</div>
+    <h1>Choose your<br><span>plan</span></h1>
+    <p>AI recommends <strong style="color:var(--green)">Standard</strong> based on your 55 hrs/week pattern. Pay only for what you need.</p>
+  </div>
+  <div class="plans">
+    <div class="plan-opt" onclick="selectPlan(this, 'Light')">
+      <div class="plan-opt-left">
+        <div class="plan-name-row"><span class="plan-name">Light</span></div>
+        <div class="plan-desc">Up to 15 hrs/week · 60% coverage</div>
+      </div>
+      <div>
+        <div class="plan-price">₹99<span>/week</span></div>
+        <div class="plan-radio" style="margin-left:auto;margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="plan-opt" onclick="selectPlan(this, 'Regular')">
+      <div class="plan-opt-left">
+        <div class="plan-name-row"><span class="plan-name">Regular</span></div>
+        <div class="plan-desc">Up to 35 hrs/week · 65% coverage</div>
+      </div>
+      <div>
+        <div class="plan-price">₹179<span>/week</span></div>
+        <div class="plan-radio" style="margin-left:auto;margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="plan-opt recommended selected" onclick="selectPlan(this, 'Standard')">
+      <div class="plan-opt-left">
+        <div class="plan-name-row">
+          <span class="plan-name">Standard</span>
+          <span class="plan-rec-badge">AI PICK</span>
+        </div>
+        <div class="plan-desc">Up to 55 hrs/week · 70% coverage</div>
+      </div>
+      <div>
+        <div class="plan-price">₹249<span>/week</span></div>
+        <div class="plan-radio" style="margin-left:auto;margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="plan-opt" onclick="selectPlan(this, 'Pro')">
+      <div class="plan-opt-left">
+        <div class="plan-name-row"><span class="plan-name">Pro</span></div>
+        <div class="plan-desc">Up to 70 hrs/week · 80% coverage</div>
+      </div>
+      <div>
+        <div class="plan-price">₹349<span>/week</span></div>
+        <div class="plan-radio" style="margin-left:auto;margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+  <button class="cta-btn" onclick="goTo(6)">Continue with Standard →</button>
+  <button class="cta-btn secondary" onclick="goTo(4)">← Back</button>
+</div>
+
+<!-- SCREEN 6: KYC + SUCCESS -->
+<div class="screen" id="screen6">
+  <div class="success-hero">
+    <div class="success-icon">✅</div>
+    <h1>You're <span>covered!</span></h1>
+    <p>SmartShift+ is now protecting Ravi's income. Coverage starts Monday.</p>
+  </div>
+
+  <div class="kyc-steps">
+    <div class="kyc-step done" id="kyc1">
+      <div class="kyc-icon">📱</div>
+      <div class="kyc-text">
+        <div class="kyc-name">Mobile Verified</div>
+        <div class="kyc-sub">+91 98765 43210</div>
+      </div>
+      <div class="kyc-status">✓ Done</div>
+    </div>
+    <div class="kyc-step done" id="kyc2">
+      <div class="kyc-icon">🔗</div>
+      <div class="kyc-text">
+        <div class="kyc-name">Platform Linked</div>
+        <div class="kyc-sub">Swiggy · Koramangala</div>
+      </div>
+      <div class="kyc-status">✓ Done</div>
+    </div>
+    <div class="kyc-step done" id="kyc3">
+      <div class="kyc-icon">🤖</div>
+      <div class="kyc-text">
+        <div class="kyc-name">PEB Created</div>
+        <div class="kyc-sub">8 weeks analyzed</div>
+      </div>
+      <div class="kyc-status">✓ Done</div>
+    </div>
+    <div class="kyc-step done" id="kyc4">
+      <div class="kyc-icon">🪪</div>
+      <div class="kyc-text">
+        <div class="kyc-name">Aadhaar KYC</div>
+        <div class="kyc-sub">Identity verified</div>
+      </div>
+      <div class="kyc-status">✓ Done</div>
+    </div>
+    <div class="kyc-step done" id="kyc5">
+      <div class="kyc-icon">💳</div>
+      <div class="kyc-text">
+        <div class="kyc-name">UPI Autopay Set</div>
+        <div class="kyc-sub">PhonePe · Every Monday</div>
+      </div>
+      <div class="kyc-status">✓ Done</div>
+    </div>
+  </div>
+
+  <div class="coverage-summary" style="margin-top:16px">
+    <div class="coverage-row">
+      <span class="coverage-label">Plan</span>
+      <span class="coverage-val green">Standard</span>
+    </div>
+    <div class="coverage-row">
+      <span class="coverage-label">Weekly Premium</span>
+      <span class="coverage-val green">₹249</span>
+    </div>
+    <div class="coverage-row">
+      <span class="coverage-label">Max Payout</span>
+      <span class="coverage-val">₹3,500/week</span>
+    </div>
+    <div class="coverage-row">
+      <span class="coverage-label">First Billing</span>
+      <span class="coverage-val">Mon, Mar 24 — 6:00 AM</span>
+    </div>
+  </div>
+
+  <div class="upi-confirm">
+    ✅ UPI Autopay mandate created · PhonePe · ₹249 every Monday
+  </div>
+
+  <a href="worker-app.html"><button class="cta-btn" style="margin-top:16px">Go to Dashboard →</button></a>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav style="position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 0 20px;z-index:100;">
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-decoration:none;" href="worker-app.html"><span style="font-size:20px">🏠</span>Home</a>
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--green);text-decoration:none;" href="onboarding.html"><span style="font-size:20px">🧑</span>Profile</a>
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-decoration:none;" href="admin-dashboard.html"><span style="font-size:20px">📊</span>Admin</a>
+  <a style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--muted);text-decoration:none;" href="demo-controller.html"><span style="font-size:20px">🎮</span>Demo</a>
+</nav>
+
+<script>
+const steps = [null, 14, 28, 42, 56, 70, 85];
+let currentScreen = 1;
+
+function goTo(n) {
+  document.getElementById('screen' + currentScreen).classList.remove('active');
+  document.getElementById('screen' + n).classList.add('active');
+  document.getElementById('progressFill').style.width = steps[n] + '%';
+  document.getElementById('stepNum').textContent = n;
+  currentScreen = n;
+  window.scrollTo(0, 0);
+}
+
+function selectPlatform(id) {
+  ['swiggy-btn','zomato-btn','zepto-btn'].forEach(b => document.getElementById(b).classList.remove('selected'));
+  document.getElementById(id + '-btn').classList.add('selected');
+}
+
+function selectPlan(el, name) {
+  document.querySelectorAll('.plan-opt').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartShift+ | Demo Controller</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080a0e; --surface: #0f1117; --surface2: #161920; --surface3: #1e2128;
+    --border: #22262e; --green: #00e676; --yellow: #ffd740; --red: #ff5252;
+    --blue: #40c4ff; --purple: #b388ff; --orange: #ff9800;
+    --text: #e8eaf0; --muted: #5a6070;
+    --font: 'Space Grotesk', sans-serif; --mono: 'JetBrains Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+
+  /* NAV */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo { font-size: 18px; font-weight: 700; }
+  .nav-logo span { color: var(--green); }
+  .nav-tag { background: #13101a; border: 1px solid #b388ff40; color: var(--purple); font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; font-family: var(--mono); }
+
+  .content { max-width: 800px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* HEADER */
+  .demo-header { text-align: center; padding: 16px 0 8px; }
+  .demo-header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .demo-header h1 span { color: var(--green); }
+  .demo-header p { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+  /* SCENARIO CARDS */
+  .scenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .scenarios { grid-template-columns: 1fr; } }
+
+  .scenario-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 24px; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .scenario-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 20%, var(--glow-color, transparent) 0%, transparent 60%);
+    pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  }
+  .scenario-card:hover::before { opacity: 1; }
+  .scenario-card:hover { transform: translateY(-2px); }
+
+  .scenario-card.s1 { --glow-color: #40c4ff15; }
+  .scenario-card.s1:hover { border-color: var(--blue); }
+  .scenario-card.s2 { --glow-color: #ff525215; }
+  .scenario-card.s2:hover { border-color: var(--red); }
+  .scenario-card.s3 { --glow-color: #ffd74015; }
+  .scenario-card.s3:hover { border-color: var(--yellow); }
+  .scenario-card.s4 { --glow-color: #b388ff15; }
+  .scenario-card.s4:hover { border-color: var(--purple); }
+
+  .s-number { font-size: 11px; font-weight: 700; font-family: var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .s-icon { font-size: 42px; margin: 10px 0 8px; }
+  .s-title { font-size: 18px; font-weight: 700; }
+  .s-desc { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .s-outcome {
+    margin-top: 14px; padding: 8px 12px; border-radius: 8px;
+    font-size: 11px; font-weight: 600; font-family: var(--mono);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .s-outcome.green { background: #0a1a0a; border: 1px solid #00e67630; color: var(--green); }
+  .s-outcome.red { background: #1a0a0a; border: 1px solid #ff525230; color: var(--red); }
+  .s-outcome.yellow { background: #1a1500; border: 1px solid #ffd74030; color: var(--yellow); }
+  .s-outcome.purple { background: #13101a; border: 1px solid #b388ff30; color: var(--purple); }
+
+  .s-run-btn {
+    width: 100%; margin-top: 14px; padding: 12px;
+    border-radius: 10px; border: 1px solid; cursor: pointer;
+    font-family: var(--font); font-size: 13px; font-weight: 700;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .s1 .s-run-btn { background: #0a1525; border-color: #40c4ff40; color: var(--blue); }
+  .s1 .s-run-btn:hover { background: #0f1e35; border-color: var(--blue); }
+  .s2 .s-run-btn { background: #150a0a; border-color: #ff525240; color: var(--red); }
+  .s2 .s-run-btn:hover { background: #201010; border-color: var(--red); }
+  .s3 .s-run-btn { background: #1a1500; border-color: #ffd74040; color: var(--yellow); }
+  .s3 .s-run-btn:hover { background: #252000; border-color: var(--yellow); }
+  .s4 .s-run-btn { background: #13101a; border-color: #b388ff40; color: var(--purple); }
+  .s4 .s-run-btn:hover { background: #1a1525; border-color: var(--purple); }
+
+  /* LIVE CONSOLE */
+  .console-panel {
+    background: #050709; border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+  }
+  .console-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .console-title { font-size: 13px; font-weight: 700; font-family: var(--mono); display: flex; align-items: center; gap: 8px; }
+  .console-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .console-clear { font-size: 11px; color: var(--muted); cursor: pointer; padding: 4px 10px; border-radius: 6px; background: var(--surface2); border: 1px solid var(--border); font-family: var(--mono); }
+  .console-clear:hover { color: var(--text); }
+
+  .console-body {
+    padding: 16px 18px; min-height: 220px; max-height: 320px; overflow-y: auto;
+    font-family: var(--mono); font-size: 12px; line-height: 1.8;
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .log-line { display: flex; gap: 12px; }
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-msg.green { color: var(--green); }
+  .log-msg.red { color: var(--red); }
+  .log-msg.yellow { color: var(--yellow); }
+  .log-msg.blue { color: var(--blue); }
+  .log-msg.purple { color: var(--purple); }
+  .log-msg.muted { color: var(--muted); }
+  .log-msg.white { color: var(--text); }
+
+  /* SIGNAL VISUALIZER */
+  .signal-viz {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .sig-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; text-align: center;
+    transition: all 0.4s;
+  }
+  .sig-card.confirmed { border-color: var(--green); background: #0a1a0a; }
+  .sig-card.failed { border-color: var(--red); background: #1a0a0a; }
+  .sig-card.checking { border-color: var(--yellow); background: #1a1500; animation: checking 0.5s infinite; }
+  @keyframes checking { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .sig-icon { font-size: 28px; margin-bottom: 8px; }
+  .sig-name { font-size: 12px; font-weight: 600; }
+  .sig-status {
+    font-size: 11px; font-weight: 700; margin-top: 6px;
+    font-family: var(--mono); color: var(--muted);
+  }
+  .sig-card.confirmed .sig-status { color: var(--green); }
+  .sig-card.failed .sig-status { color: var(--red); }
+  .sig-card.checking .sig-status { color: var(--yellow); }
+
+  /* BPS METER */
+  .bps-meter { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .bps-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .bps-title { font-size: 13px; font-weight: 700; }
+  .bps-score { font-size: 28px; font-weight: 700; font-family: var(--mono); color: var(--green); transition: color 0.4s; }
+  .bps-track { height: 10px; background: var(--surface2); border-radius: 5px; overflow: hidden; margin-bottom: 12px; }
+  .bps-fill { height: 100%; border-radius: 5px; background: var(--green); transition: width 0.8s cubic-bezier(0.4,0,0.2,1), background 0.4s; }
+  .bps-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .bps-check { font-size: 11px; font-family: var(--mono); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .bps-check.pass { color: var(--green); }
+  .bps-check.fail { color: var(--red); }
+
+  /* PAYOUT RESULT */
+  .payout-result {
+    background: #050e05; border: 2px solid var(--green);
+    border-radius: 16px; padding: 24px; text-align: center;
+    display: none;
+    animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .payout-result.show { display: block; }
+  .payout-result.blocked { background: #0e0505; border-color: var(--red); }
+  @keyframes pop {
+    from { opacity:0; transform: scale(0.8); }
+    to { opacity:1; transform: scale(1); }
+  }
+  .result-icon { font-size: 48px; margin-bottom: 10px; }
+  .result-title { font-size: 20px; font-weight: 700; }
+  .result-title.green { color: var(--green); }
+  .result-title.red { color: var(--red); }
+  .result-amount { font-size: 48px; font-weight: 700; font-family: var(--mono); color: var(--green); margin: 8px 0; }
+  .result-amount.red { color: var(--red); }
+  .result-detail { font-size: 13px; color: var(--muted); }
+  .result-time { font-size: 12px; font-weight: 700; font-family: var(--mono); color: var(--green); margin-top: 8px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; background: var(--surface2); padding: 4px; border-radius: 10px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600; text-align: center; cursor: pointer; color: var(--muted); transition: all 0.2s; }
+  .tab.active { background: var(--surface); color: var(--text); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around;
+    padding: 10px 0 20px; z-index: 100;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); cursor: pointer; padding: 4px 16px; text-decoration: none; }
+  .nav-item.active { color: var(--purple); }
+  .nav-item-icon { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">Smart<span>Shift+</span></div>
+  <div class="nav-tag">🎮 DEMO CONTROLLER</div>
+</nav>
+
+<div class="content">
+  <div class="demo-header">
+    <h1>Judge <span>Demo Panel</span></h1>
+    <p>Trigger any scenario in real-time. Watch the system respond — signals, BPS, validation, and payout — step by step.</p>
+  </div>
+
+  <!-- SCENARIO CARDS -->
+  <div class="scenarios">
+    <div class="scenario-card s1">
+      <div class="s-number">Scene 01</div>
+      <div class="s-icon">🌧️</div>
+      <div class="s-title">Genuine Worker<br>Heavy Rain</div>
+      <div class="s-desc">Ravi is actively working in Koramangala. Heavy rain hits. SafarScore crosses 60. All 3 signals confirm. Payout fires automatically.</div>
+      <div class="s-outcome green">✅ Expected: ₹420 in 18 minutes</div>
+      <button class="s-run-btn" onclick="runScenario1()">▶ Run Scene 1</button>
+    </div>
+
+    <div class="scenario-card s2">
+      <div class="s-number">Scene 02</div>
+      <div class="s-icon">🚫</div>
+      <div class="s-title">GPS Spoofer<br>Hard Blocked</div>
+      <div class="s-desc">Fraudster installs GPS spoofing app. Fakes location to Red Zone. TrustMesh detects mock location flag + flat accelerometer + no zone history.</div>
+      <div class="s-outcome red">🚫 Expected: Hard block in &lt;1 second</div>
+      <button class="s-run-btn" onclick="runScenario2()">▶ Run Scene 2</button>
+    </div>
+
+    <div class="scenario-card s3">
+      <div class="s-number">Scene 03</div>
+      <div class="s-icon">📱</div>
+      <div class="s-title">Telegram Ring<br>of 500 Workers</div>
+      <div class="s-desc">200 simultaneous activations in JP Nagar. 62% have no zone history. Ring detection algorithm fires. Zone-wide 2-hour hold activated.</div>
+      <div class="s-outcome yellow">⏸ Expected: Zone hold in 90 seconds</div>
+      <button class="s-run-btn" onclick="runScenario3()">▶ Run Scene 3</button>
+    </div>
+
+    <div class="scenario-card s4">
+      <div class="s-number">Scene 04</div>
+      <div class="s-icon">🌊</div>
+      <div class="s-title">Extreme Flood<br>Full Protection</div>
+      <div class="s-desc">Bengaluru flash flood. Score hits 87. Extreme event — zero orders required. GPS presence alone triggers full payout. ₹720 credited in 22 minutes.</div>
+      <div class="s-outcome purple">⚫ Expected: ₹720 extreme payout</div>
+      <button class="s-run-btn" onclick="runScenario4()">▶ Run Scene 4</button>
+    </div>
+  </div>
+
+  <!-- SIGNAL VISUALIZER -->
+  <div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:12px">3-Signal Validation Status</div>
+    <div class="signal-viz">
+      <div class="sig-card" id="sig1">
+        <div class="sig-icon">🌧️</div>
+        <div class="sig-name">Signal 1<br>External Event</div>
+        <div class="sig-status">IDLE</div>
+      </div>
+      <div class="sig-card" id="sig2">
+        <div class="sig-icon">📍</div>
+        <div class="sig-name">Signal 2<br>TrustMesh BPS</div>
+        <div class="sig-status">IDLE</div>
+      </div>
+      <div class="sig-card" id="sig3">
+        <div class="sig-icon">📦</div>
+        <div class="sig-name">Signal 3<br>Demand Drop</div>
+        <div class="sig-status">IDLE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BPS METER -->
+  <div class="bps-meter">
+    <div class="bps-header">
+      <div class="bps-title">TrustMesh Behavioral Presence Score (BPS)</div>
+      <div class="bps-score" id="bpsScore">—</div>
+    </div>
+    <div class="bps-track"><div class="bps-fill" id="bpsFill" style="width:0%"></div></div>
+    <div class="bps-checks">
+      <div class="bps-check" id="bps-mock">◦ Mock location flag absent</div>
+      <div class="bps-check" id="bps-variance">◦ GPS noise variance natural</div>
+      <div class="bps-check" id="bps-accel">◦ Accelerometer motion present</div>
+      <div class="bps-check" id="bps-velocity">◦ Velocity check passed</div>
+      <div class="bps-check" id="bps-activity">◦ Pre-disruption activity exists</div>
+      <div class="bps-check" id="bps-ring">◦ Not in ring cluster</div>
+    </div>
+  </div>
+
+  <!-- LIVE CONSOLE -->
+  <div class="console-panel">
+    <div class="console-header">
+      <div class="console-title"><div class="console-dot"></div>System Log</div>
+      <div class="console-clear" onclick="clearLog()">Clear</div>
+    </div>
+    <div class="console-body" id="consoleBody">
+      <div class="log-line"><span class="log-time">00:00:00</span><span class="log-msg muted">SmartShift+ Demo Controller ready. Select a scenario to begin.</span></div>
+    </div>
+  </div>
+
+  <!-- PAYOUT RESULT -->
+  <div class="payout-result" id="payoutResult">
+    <div class="result-icon" id="resultIcon">💰</div>
+    <div class="result-title green" id="resultTitle">Payout Approved</div>
+    <div class="result-amount" id="resultAmount">₹420</div>
+    <div class="result-detail" id="resultDetail">UPI · PhonePe · Ravi K. · Koramangala</div>
+    <div class="result-time" id="resultTime">⚡ 18 minutes from trigger to payment</div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <a class="nav-item" href="worker-app.html"><div class="nav-item-icon">🏠</div>Home</a>
+  <a class="nav-item" href="onboarding.html"><div class="nav-item-icon">🧑</div>Profile</a>
+  <a class="nav-item" href="admin-dashboard.html"><div class="nav-item-icon">📊</div>Admin</a>
+  <a class="nav-item active" href="demo-controller.html"><div class="nav-item-icon">🎮</div>Demo</a>
+</nav>
+
+<script>
+let logCount = 0;
+
+function ts() {
+  return new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function log(msg, color = 'white', delay = 0) {
+  setTimeout(() => {
+    const body = document.getElementById('consoleBody');
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-time">${ts()}</span><span class="log-msg ${color}">${msg}</span>`;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }, delay);
+}
+
+function clearLog() {
+  document.getElementById('consoleBody').innerHTML = '<div class="log-line"><span class="log-time">--:--:--</span><span class="log-msg muted">Log cleared.</span></div>';
+}
+
+function resetSignals() {
+  ['sig1','sig2','sig3'].forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'sig-card';
+    el.querySelector('.sig-status').textContent = 'IDLE';
+  });
+}
+
+function setSignal(id, state, label) {
+  const el = document.getElementById(id);
+  el.className = 'sig-card ' + state;
+  el.querySelector('.sig-status').textContent = label;
+}
+
+function resetBPS() {
+  ['bps-mock','bps-variance','bps-accel','bps-velocity','bps-activity','bps-ring'].forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'bps-check';
+    el.textContent = '◦ ' + el.textContent.slice(2);
+  });
+  document.getElementById('bpsScore').textContent = '—';
+  document.getElementById('bpsFill').style.width = '0%';
+  document.getElementById('bpsFill').style.background = '#00e676';
+}
+
+function setBPSCheck(id, pass, label) {
+  const el = document.getElementById(id);
+  el.className = 'bps-check ' + (pass ? 'pass' : 'fail');
+  el.textContent = (pass ? '✓ ' : '✗ ') + label;
+}
+
+function setBPSScore(score) {
+  const scoreEl = document.getElementById('bpsScore');
+  const fill = document.getElementById('bpsFill');
+  let current = 0;
+  const interval = setInterval(() => {
+    current += score / 20;
+    if (current >= score) { current = score; clearInterval(interval); }
+    scoreEl.textContent = Math.round(current);
+    fill.style.width = current + '%';
+    if (score < 25) { fill.style.background = '#ff5252'; scoreEl.style.color = '#ff5252'; }
+    else if (score < 50) { fill.style.background = '#ffd740'; scoreEl.style.color = '#ffd740'; }
+    else if (score < 75) { fill.style.background = '#40c4ff'; scoreEl.style.color = '#40c4ff'; }
+    else { fill.style.background = '#00e676'; scoreEl.style.color = '#00e676'; }
+  }, 30);
+}
+
+function showResult(icon, title, amount, detail, time, blocked = false) {
+  const el = document.getElementById('payoutResult');
+  el.className = 'payout-result show' + (blocked ? ' blocked' : '');
+  document.getElementById('resultIcon').textContent = icon;
+  const titleEl = document.getElementById('resultTitle');
+  titleEl.textContent = title;
+  titleEl.className = blocked ? 'result-title red' : 'result-title green';
+  const amtEl = document.getElementById('resultAmount');
+  amtEl.textContent = amount;
+  amtEl.className = blocked ? 'result-amount red' : 'result-amount';
+  document.getElementById('resultDetail').textContent = detail;
+  document.getElementById('resultTime').textContent = time;
+  document.getElementById('resultTime').style.color = blocked ? '#ff5252' : '#00e676';
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ─────────────────────────────────────────────
+// SCENE 1: GENUINE WORKER — RAIN PAYOUT
+// ─────────────────────────────────────────────
+function runScenario1() {
+  resetSignals(); resetBPS();
+  document.getElementById('payoutResult').className = 'payout-result';
+
+  log('═══════ SCENE 1: Genuine Worker — Heavy Rain ═══════', 'blue');
+  log('Worker: Ravi K. | Zone: Koramangala | Plan: Standard', 'muted', 200);
+  log('Shift active since 6:00 PM | PEB for this slot: ₹900', 'muted', 400);
+  log('', 'muted', 600);
+  log('[SAFARSCORE] Score polling... current: 38 (Medium)', 'white', 800);
+  log('[SAFARSCORE] Rain detected: 14mm/hr → Score: 52', 'yellow', 1200);
+  log('[SAFARSCORE] Rain intensifying: 22mm/hr → Score: 63 ⚡ TRIGGER THRESHOLD CROSSED', 'red', 1800);
+  log('', 'muted', 2000);
+  log('[3-SIGNAL] Validation engine fired. Checking 3 signals...', 'blue', 2200);
+
+  setTimeout(() => setSignal('sig1', 'checking', 'CHECKING'), 2400);
+  log('[SIGNAL 1] Checking external disruption source...', 'yellow', 2500);
+  log('[SIGNAL 1] OpenWeatherMap: 22.3mm/hr — threshold >15mm ✓', 'green', 3200);
+  log('[SIGNAL 1] IMD flood advisory: Not issued', 'muted', 3500);
+  log('[SIGNAL 1] CONFIRMED ✓', 'green', 3800);
+  setTimeout(() => setSignal('sig1', 'confirmed', 'CONFIRMED ✓'), 3900);
+
+  setTimeout(() => setSignal('sig2', 'checking', 'CHECKING'), 4000);
+  log('', 'muted', 4100);
+  log('[TRUSTMESH] BPS calculation initiated for Ravi K.', 'blue', 4200);
+
+  setTimeout(() => setBPSCheck('bps-mock', true, 'Mock location flag absent (+20pts)'), 4400);
+  log('[BPS] Mock location flag: Clean (+20 pts)', 'green', 4500);
+  setTimeout(() => setBPSCheck('bps-variance', true, 'GPS noise variance natural (+15pts)'), 4800);
+  log('[BPS] GPS variance: 4.2m StdDev (natural) (+15 pts)', 'green', 4900);
+  setTimeout(() => setBPSCheck('bps-accel', true, 'Accelerometer motion present (+15pts)'), 5200);
+  log('[BPS] Accelerometer: 1.82 m/s² road vibration (+15 pts)', 'green', 5300);
+  setTimeout(() => setBPSCheck('bps-velocity', true, 'Velocity check passed (+15pts)'), 5600);
+  log('[BPS] Velocity: 18 km/hr (consistent with bike delivery) (+15 pts)', 'green', 5700);
+  setTimeout(() => setBPSCheck('bps-activity', true, 'Pre-disruption activity exists (+20pts)'), 6000);
+  log('[BPS] Pre-disruption: 3 orders confirmed in zone (last 4 hrs) (+20 pts)', 'green', 6100);
+  setTimeout(() => setBPSCheck('bps-ring', true, 'Not in ring cluster (+15pts)'), 6400);
+  log('[BPS] Ring check: No anomalous cluster in zone (+15 pts)', 'green', 6500);
+
+  setTimeout(() => setBPSScore(91), 6700);
+  log('[BPS] FINAL SCORE: 91/100 → Signal 2 CONFIRMED ✓', 'green', 6900);
+  setTimeout(() => setSignal('sig2', 'confirmed', 'BPS 91 ✓'), 7000);
+
+  setTimeout(() => setSignal('sig3', 'checking', 'CHECKING'), 7200);
+  log('', 'muted', 7300);
+  log('[SIGNAL 3] Checking zone demand drop...', 'yellow', 7400);
+  log('[SIGNAL 3] Swiggy orders in Koramangala: dropped 58% in last 20 min', 'white', 7900);
+  log('[SIGNAL 3] Threshold: >40% drop required — CONFIRMED ✓', 'green', 8400);
+  setTimeout(() => setSignal('sig3', 'confirmed', 'CONFIRMED ✓'), 8500);
+
+  log('', 'muted', 8700);
+  log('[VALIDATION] Result: 3/3 signals confirmed → Confidence: 100%', 'green', 8800);
+  log('[EFFORT CHECK] Score 65 (High) → min 1 order required → Ravi: 3 orders ✓', 'green', 9200);
+  log('', 'muted', 9400);
+  log('[PAYOUT] Calculating...', 'blue', 9500);
+  log('[PAYOUT] PEB (6–10 PM Wed): ₹900', 'white', 9700);
+  log('[PAYOUT] Actual earnings: ₹300', 'white', 9900);
+  log('[PAYOUT] Gap: ₹600', 'white', 10100);
+  log('[PAYOUT] × Standard plan (70%) = ₹420', 'white', 10300);
+  log('[PAYOUT] × 3/3 confidence (100%) = ₹420', 'white', 10500);
+  log('[PAYOUT] ✅ Initiating UPI transfer: ₹420 → Ravi K. / PhonePe', 'green', 10800);
+  log('[UPI] Transfer initiated via Razorpay...', 'yellow', 11200);
+  log('[UPI] ✅ ₹420 CREDITED — 18 minutes from trigger', 'green', 11800);
+
+  setTimeout(() => {
+    showResult('💰', 'Payout Approved', '₹420', 'UPI · PhonePe · Ravi K. · Koramangala', '⚡ 18 minutes from trigger to payment');
+  }, 12200);
+}
+
+// ─────────────────────────────────────────────
+// SCENE 2: GPS SPOOFER — HARD BLOCKED
+// ─────────────────────────────────────────────
+function runScenario2() {
+  resetSignals(); resetBPS();
+  document.getElementById('payoutResult').className = 'payout-result';
+
+  log('═══════ SCENE 2: GPS Spoofer — Hard Block ═══════', 'red');
+  log('Actor: Worker #4921 | Using: FakeGPS Pro v4.2', 'muted', 200);
+  log('Actual location: Home (Bellandur) | Claimed zone: Koramangala', 'muted', 400);
+  log('Plan: Standard | Shift activated remotely', 'muted', 600);
+  log('', 'muted', 700);
+  log('[TRUSTMESH] BPS check initiated...', 'blue', 900);
+
+  setTimeout(() => setSignal('sig2', 'checking', 'CHECKING'), 1000);
+  setTimeout(() => setBPSCheck('bps-mock', false, 'Mock location flag absent'), 1200);
+  log('[BPS] 🚨 MOCK LOCATION FLAG DETECTED — location.mocked = true', 'red', 1300);
+  log('[BPS] Hard block triggered immediately. No further checks needed.', 'red', 1700);
+  log('[BPS] FINAL SCORE: 0/100 → HARD BLOCK', 'red', 2100);
+
+  setTimeout(() => setBPSScore(0), 2200);
+  setTimeout(() => {
+    ['bps-variance','bps-accel','bps-velocity','bps-activity','bps-ring'].forEach(id => {
+      const el = document.getElementById(id);
+      el.className = 'bps-check fail';
+      el.textContent = '✗ ' + el.textContent.slice(2);
+    });
+  }, 2300);
+  setTimeout(() => setSignal('sig2', 'failed', 'BLOCKED 🚫'), 2400);
+
+  log('', 'muted', 2500);
+  log('[3-SIGNAL] Signal 2 hard rejected. Cannot proceed.', 'red', 2600);
+  log('[SYSTEM] Shift forcibly terminated for #4921', 'red', 2900);
+  log('[SYSTEM] Device fingerprint logged. Account flagged.', 'yellow', 3200);
+  log('[PAYOUT] ₹0. No transfer initiated.', 'red', 3500);
+  log('[AUDIT] Fraud attempt logged: GPS_SPOOF_MOCK_FLAG | 19:42:18', 'muted', 3800);
+
+  setTimeout(() => {
+    showResult('🚫', 'Hard Blocked — GPS Spoof Detected', '₹0', 'Mock location flag detected · Account flagged · BPS: 0/100', '⚡ Blocked in < 1 second. No payout.', true);
+  }, 4200);
+}
+
+// ─────────────────────────────────────────────
+// SCENE 3: TELEGRAM RING DETECTION
+// ─────────────────────────────────────────────
+function runScenario3() {
+  resetSignals(); resetBPS();
+  document.getElementById('payoutResult').className = 'payout-result';
+
+  log('═══════ SCENE 3: Telegram Ring of 500 Workers ═══════', 'yellow');
+  log('Zone: JP Nagar | SafarScore: 67 (High) | Time: 19:35', 'muted', 200);
+  log('Telegram group "SmartShift Claims 🌧" shares activation tip', 'muted', 400);
+  log('', 'muted', 500);
+  log('[RING DETECTOR] Zone activation monitoring active (5-min intervals)', 'blue', 700);
+  log('[RING DETECTOR] 19:35:00 — JP Nagar activations: 14 (normal)', 'muted', 1000);
+  log('[RING DETECTOR] 19:36:00 — JP Nagar activations: 38 ↑ (elevated)', 'yellow', 1500);
+  log('[RING DETECTOR] 19:37:00 — JP Nagar activations: 97 ↑↑ (suspicious)', 'yellow', 2000);
+  log('[RING DETECTOR] 19:38:00 — JP Nagar activations: 200 ↑↑↑ (ANOMALY)', 'red', 2500);
+  log('', 'muted', 2700);
+  log('[RING DETECTOR] Running clustering analysis...', 'blue', 2900);
+  log('[RING DETECTOR] New to zone (no history): 124/200 = 62% ← threshold: 60%', 'red', 3400);
+  log('[RING DETECTOR] Activation spike: 14 → 200 in 3 min (impossible organic)', 'red', 3800);
+  log('[RING DETECTOR] Cross-referencing device fingerprints...', 'yellow', 4200);
+  log('[RING DETECTOR] 47 devices share same IP subnet (coordinated)', 'red', 4700);
+  log('', 'muted', 4900);
+  log('[RING DETECTOR] 🚨 RING ALERT FIRED — JP Nagar', 'red', 5100);
+  log('[SYSTEM] Zone-wide claim hold: 2 hours | JP Nagar', 'red', 5500);
+  log('[SYSTEM] All 200 activations queued for review', 'yellow', 5800);
+  log('[SYSTEM] Legitimate workers: identifying via BPS + prior activity...', 'blue', 6200);
+  log('[SYSTEM] 14 workers confirmed legitimate (BPS >75 + prior orders)', 'green', 6700);
+  log('[SYSTEM] 14 workers → Fast-track approval + ₹75 inconvenience credit each', 'green', 7100);
+  log('[SYSTEM] 186 workers → Hard block. Accounts flagged.', 'red', 7500);
+  log('[AUDIT] Ring event logged. Insurance pool saved: est. ₹70,680', 'green', 7900);
+  log('[RING DETECTOR] Alert resolved in 90 seconds.', 'green', 8300);
+
+  setTimeout(() => {
+    showResult('🛑', 'Ring Detected & Neutralized', '186 Blocked', 'JP Nagar · 200 activations · 62% new to zone · 90 seconds · 14 legit workers fast-tracked + ₹75 credit', '⚡ Pool saved: est. ₹70,680', true);
+    document.getElementById('resultAmount').style.color = '#ffd740';
+    document.getElementById('resultTitle').style.color = '#ffd740';
+    document.getElementById('resultIcon').textContent = '🛑';
+  }, 8700);
+}
+
+// ─────────────────────────────────────────────
+// SCENE 4: EXTREME FLOOD — FULL PAYOUT
+// ─────────────────────────────────────────────
+function runScenario4() {
+  resetSignals(); resetBPS();
+  document.getElementById('payoutResult').className = 'payout-result';
+
+  log('═══════ SCENE 4: Extreme Flood — Full Protection ═══════', 'purple');
+  log('Worker: Deepak R. | Zone: JP Nagar | Plan: Pro (80%)', 'muted', 200);
+  log('Shift active since 5:30 PM | SafarScore rising rapidly...', 'muted', 400);
+  log('', 'muted', 500);
+  log('[SAFARSCORE] 5:30 PM — Score: 42 (Medium)', 'white', 700);
+  log('[SAFARSCORE] 5:45 PM — Score: 58 (Medium → High boundary)', 'yellow', 1100);
+  log('[SAFARSCORE] 6:00 PM — Score: 74 (High) → Trigger fires', 'red', 1500);
+  log('[SAFARSCORE] 6:15 PM — Score: 87 (EXTREME) ⚫', 'purple', 1900);
+  log('[SAFARSCORE] IMD flash flood alert received for Bengaluru South', 'red', 2300);
+  log('', 'muted', 2400);
+
+  setTimeout(() => setSignal('sig1', 'checking', 'CHECKING'), 2500);
+  log('[SIGNAL 1] Flood alert from IMD: CONFIRMED ✓', 'green', 2700);
+  log('[SIGNAL 1] Rainfall: 48mm/hr (extreme) ✓', 'green', 2900);
+  setTimeout(() => setSignal('sig1', 'confirmed', 'CONFIRMED ✓'), 3000);
+
+  setTimeout(() => setSignal('sig2', 'checking', 'CHECKING'), 3100);
+  log('[TRUSTMESH] Score 87 = EXTREME EVENT', 'purple', 3300);
+  log('[TRUSTMESH] Veteran leniency rule: 45+ days on platform ✓', 'green', 3600);
+  log('[TRUSTMESH] Last order confirmed in zone within 3 hours ✓', 'green', 3900);
+  log('[TRUSTMESH] Leniency: BPS threshold reduced by 25 points', 'purple', 4200);
+  setTimeout(() => {
+    ['bps-mock','bps-variance','bps-accel','bps-velocity','bps-activity','bps-ring'].forEach(id => setBPSCheck(id, true, document.getElementById(id).textContent.slice(2)));
+    setBPSScore(88);
+  }, 4300);
+  log('[BPS] SCORE: 88/100 → Reduced threshold met ✓', 'green', 4500);
+  setTimeout(() => setSignal('sig2', 'confirmed', 'BPS 88 ✓'), 4600);
+
+  setTimeout(() => setSignal('sig3', 'checking', 'CHECKING'), 4700);
+  log('[SIGNAL 3] JP Nagar orders: 0 (complete shutdown) ✓', 'green', 4900);
+  setTimeout(() => setSignal('sig3', 'confirmed', 'CONFIRMED ✓'), 5100);
+
+  log('', 'muted', 5200);
+  log('[VALIDATION] 3/3 signals → Confidence: 100%', 'green', 5300);
+  log('[EFFORT CHECK] Score 87 (Extreme) → 0 orders required → GPS presence ✓', 'purple', 5600);
+  log('', 'muted', 5700);
+  log('[PAYOUT] PEB (6–10 PM Tue): ₹900 | Actual: ₹0 | Gap: ₹900', 'white', 5900);
+  log('[PAYOUT] Pro plan (80%) × 100% confidence = ₹720', 'white', 6200);
+  log('[PAYOUT] ✅ Initiating UPI transfer: ₹720 → Deepak R. / GPay', 'green', 6500);
+  log('[UPI] ✅ ₹720 CREDITED — 22 minutes from trigger', 'green', 7000);
+
+  setTimeout(() => {
+    showResult('🌊', 'Extreme Event — Full Protection', '₹720', 'UPI · GPay · Deepak R. · JP Nagar · Flash Flood · Pro Plan', '⚡ 22 minutes from trigger to payment · Score 87 ⚫');
+  }, 7400);
+}
+</script>
+</body>
+</html>
